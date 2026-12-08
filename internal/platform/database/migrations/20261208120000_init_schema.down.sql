@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS print_certifications;
+DROP TABLE IF EXISTS label_list_items;
+DROP TABLE IF EXISTS label_lists;
+DROP TABLE IF EXISTS levels;
+DROP TABLE IF EXISTS gondolas;
+DROP TABLE IF EXISTS aisles;
+DROP TABLE IF EXISTS users;
