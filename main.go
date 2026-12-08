@@ -1,15 +1,22 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/alexbrainman/printer"
 	"github.com/labstack/echo/v5"
 	"github.com/lc-Master/impresion-etiquetas/internal/config"
 	"github.com/lc-Master/impresion-etiquetas/internal/logger"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/database"
 )
 
 func printZPL(printerName string, zpl string) error {
@@ -46,6 +53,22 @@ func main() {
 	}
 
 	logger.Init(config.LogConfig)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	db, err := database.NewSQLServerConnection(ctx, &config.SQLServerConfig)
+	if err != nil {
+		slog.Error("failed to initialize database connection", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("failed to close database connection", "error", err)
+		} else {
+			slog.Info("database connection closed")
+		}
+	}()
 
 	e := echo.New()
 
@@ -94,7 +117,18 @@ func main() {
 		return c.JSON(http.StatusOK, names)
 	})
 
-	if err := e.Start(fmt.Sprintf(":%s", config.Port)); err != nil {
-		e.Logger.Error("failed to start server", "error", err)
+	sc := echo.StartConfig{
+		Address:         fmt.Sprintf(":%s", config.Port),
+		GracefulTimeout: 10 * time.Second,
+		OnShutdownError: func(err error) {
+			slog.Error("failed to shutdown server gracefully", "error", err)
+		},
 	}
+
+	if err := sc.Start(ctx, e); err != nil {
+		slog.Error("server stopped with error", "error", err)
+		os.Exit(1)
+	}
+
+	slog.Info("server shutdown completed")
 }
