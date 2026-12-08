@@ -26,8 +26,15 @@ func RunMigrations(ctx context.Context, db *bun.DB, cfg *config.SQLServerConfig)
 	}
 
 	migrator := migrate.NewMigrator(db, migrations)
-	if err := migrator.Init(ctx); err != nil {
-		return fmt.Errorf("failed to initialize migrator: %w", err)
+
+	var exists int
+	if err := db.NewRaw("SELECT CASE WHEN OBJECT_ID('bun_migrations', 'U') IS NOT NULL THEN 1 ELSE 0 END").Scan(ctx, &exists); err != nil {
+		return fmt.Errorf("failed to check migrations table: %w", err)
+	}
+	if exists == 0 {
+		if err := migrator.Init(ctx); err != nil {
+			return fmt.Errorf("failed to initialize migrator: %w", err)
+		}
 	}
 
 	group, err := migrator.Migrate(ctx)
