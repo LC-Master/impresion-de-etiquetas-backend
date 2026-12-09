@@ -1,4 +1,4 @@
-package http
+package handlers
 
 import (
 	"errors"
@@ -8,13 +8,13 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
-type Handler struct{}
+type PrinterHandler struct{}
 
-func NewHandler() *Handler {
-	return &Handler{}
+func NewPrinterHandler() *PrinterHandler {
+	return &PrinterHandler{}
 }
 
-func (h *Handler) Print(c *echo.Context) error {
+func (h *PrinterHandler) Print(c *echo.Context) error {
 	zpl := `^POI
 ^LH0,0
 
@@ -68,7 +68,7 @@ zpl promo
 	return c.JSON(http.StatusOK, "impresion realizada")
 }
 
-func (h *Handler) GetPrinters(c *echo.Context) error {
+func (h *PrinterHandler) GetPrinters(c *echo.Context) error {
 	names, err := printer.ReadNames()
 	if err != nil {
 		return c.JSON(http.StatusBadRequest, err)

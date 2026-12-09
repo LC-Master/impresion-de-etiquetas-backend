@@ -38,6 +38,8 @@ type JwtConfig struct {
 type Config struct {
 	AppName         string
 	Port            string
+	ConsultanAPIURL url.URL
+	WebAPIURL       url.URL
 	LogConfig       LogConfig
 	SQLServerConfig SQLServerConfig
 	JwtConfig       JwtConfig
@@ -50,8 +52,10 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		AppName: getEnv("APP_NAME", "Impresion Etiquetas"),
-		Port:    getEnv("PORT", "8000"),
+		AppName:         getEnv("APP_NAME", "Impresion Etiquetas"),
+		Port:            getEnv("PORT", "8000"),
+		ConsultanAPIURL: getEnv("CONSULTAN_API_URL", url.URL{Scheme: "https", Host: "consultan.somee.com"}),
+		WebAPIURL:       getEnv("WEB_API_URL", url.URL{Scheme: "https", Host: "web.somee.com"}),
 		LogConfig: LogConfig{
 			FileName:   getEnv("LOG_FILE_NAME", "logs/app.log"),
 			MaxSizeMB:  getEnv("LOG_MAX_SIZE_MB", 10),

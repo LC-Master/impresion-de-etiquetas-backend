@@ -11,7 +11,9 @@ import (
 	"github.com/lc-Master/impresion-etiquetas/internal/config"
 	"github.com/lc-Master/impresion-etiquetas/internal/logger"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/database"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/erp"
 	apphttp "github.com/lc-Master/impresion-etiquetas/internal/platform/http"
+	"github.com/lc-Master/impresion-etiquetas/internal/services"
 )
 
 func main() {
@@ -19,7 +21,6 @@ func main() {
 	if err != nil {
 		log.Fatal("failed to load config", "error", err)
 	}
-
 	logger.Init(cfg.LogConfig)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -43,7 +44,11 @@ func main() {
 		os.Exit(1)
 	}
 
-	srv := apphttp.NewServer(cfg.Port)
+	client := erp.NewClient()
+
+	productService := services.NewProductService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
+
+	srv := apphttp.NewServer(cfg.Port, productService)
 	if err := srv.Start(ctx); err != nil {
 		slog.Error("server stopped with error", "error", err)
 		os.Exit(1)

@@ -7,6 +7,9 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/handlers"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/routes"
+	"github.com/lc-Master/impresion-etiquetas/internal/services"
 )
 
 type Server struct {
@@ -14,10 +17,14 @@ type Server struct {
 	port string
 }
 
-func NewServer(port string) *Server {
+func NewServer(port string, productService services.ProductService) *Server {
 	e := echo.New()
-	h := NewHandler()
-	RegisterRoutes(e, h)
+
+	printerHandler := handlers.NewPrinterHandler()
+	routes.RegisterPrinterRoutes(e, printerHandler)
+
+	productHandler := handlers.NewProductHandler(productService)
+	routes.RegisterProductRoutes(e, productHandler)
 
 	return &Server{
 		echo: e,
