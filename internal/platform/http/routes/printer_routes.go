@@ -5,7 +5,7 @@ import (
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/handlers"
 )
 
-func RegisterPrinterRoutes(e *echo.Echo, h *handlers.PrinterHandler) {
-	e.GET("/print", h.Print)
-	e.GET("/printers", h.GetPrinters)
+func RegisterPrinterRoutes(g *echo.Group, h *handlers.PrinterHandler) {
+	g.GET("/print", h.Print)
+	g.GET("/printers", h.GetPrinters)
 }

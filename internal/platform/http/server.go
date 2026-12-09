@@ -19,12 +19,13 @@ type Server struct {
 
 func NewServer(port string, productService services.ProductService) *Server {
 	e := echo.New()
+	api := e.Group("/api")
 
 	printerHandler := handlers.NewPrinterHandler()
-	routes.RegisterPrinterRoutes(e, printerHandler)
+	routes.RegisterPrinterRoutes(api, printerHandler)
 
 	productHandler := handlers.NewProductHandler(productService)
-	routes.RegisterProductRoutes(e, productHandler)
+	routes.RegisterProductRoutes(api, productHandler)
 
 	return &Server{
 		echo: e,
