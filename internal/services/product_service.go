@@ -11,6 +11,7 @@ import (
 type ProductService interface {
 	GetProductFromVTEX(productCode string) (domain.VTEXProduct, error)
 	GetProductFromERP(productCode string) (domain.ProductConsultant, error)
+	GetProductImageFromERP(productCode string) ([]byte, error)
 }
 
 type productService struct {
@@ -65,4 +66,15 @@ func (s *productService) GetProductFromERP(productCode string) (domain.ProductCo
 	}
 
 	return product, nil
+}
+
+func (s *productService) GetProductImageFromERP(productCode string) ([]byte, error) {
+	u := s.consultantURL
+	u.Path = fmt.Sprintf("/api/imagen/%s.webp", productCode)
+
+	img, err := erp.GetBytes(s.client, u.String())
+	if err != nil {
+		return nil, err
+	}
+	return img, nil
 }

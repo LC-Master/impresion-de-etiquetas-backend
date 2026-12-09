@@ -31,6 +31,21 @@ func (h *ProductHandler) GetFromERP(c *echo.Context) error {
 	return c.JSON(http.StatusOK, product)
 }
 
+func (h *ProductHandler) GetImageFromERP(c *echo.Context) error {
+	code := c.Param("code")
+	if code == "" {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "el código del producto es requerido"})
+	}
+
+	img, err := h.productService.GetProductImageFromERP(code)
+	if err != nil {
+		return c.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+	}
+
+	c.Response().Header().Set("Cache-Control", "public, max-age=86400")
+	return c.Blob(http.StatusOK, "image/webp", img)
+}
+
 func (h *ProductHandler) GetFromVTEX(c *echo.Context) error {
 	code := c.Param("code")
 	if code == "" {

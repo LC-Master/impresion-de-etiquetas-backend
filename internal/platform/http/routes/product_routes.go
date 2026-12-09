@@ -8,5 +8,6 @@ import (
 func RegisterProductRoutes(g *echo.Group, h *handlers.ProductHandler) {
 	products := g.Group("/products")
 	products.GET("/erp/:code", h.GetFromERP)
+	products.GET("/erp/:code/image", h.GetImageFromERP)
 	products.GET("/vtex/:code", h.GetFromVTEX)
 }
