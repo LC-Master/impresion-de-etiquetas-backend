@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 
 	"github.com/alexbrainman/printer"
@@ -15,54 +16,59 @@ func NewPrinterHandler() *PrinterHandler {
 }
 
 func (h *PrinterHandler) Print(c *echo.Context) error {
-	zpl := `^POI
-^LH0,0
-
-^FO20,15^ADN,18,10^FDCOCA COLA REFRESCO ORIGINAL^FS
-^FO20,38^ADN,18,10^FDPE^FS
-^FO20,62^ADN,18,10^FDREF. 0,59 + iva REF. 0,10^FS
-^FO20,95^ADN,18,10^FDTOTAL A PAGAR:^FS
-^FO20,138^ADN,24,14^FDREF.^FS
-^FO95,120^ADN,54,30^FD0,69^FS
-^FO20,205^ADN,18,10^FD7591127104540^FS
-^FO280,205^ADN,18,10^FD2082146^FS
-
-^PQ1
-^XZ
-
-
-zpl promo 
-^XA
+	zpl := `^XA
+^CI28
 ^PW400
 ^LL240
 ^POI
 ^LH0,0
 
-; 1. Franja negra superior con texto blanco invertido
-^FO0,0^GB400,28,28^FS
-^FO0,5^ADN,18,10^FR^FB400,1,0,C^FDDESCUENTO 20%^FS
+^FO22,10^GC78,39,B^FS
+^FO26,14^FR^GC70,2,B^FS
+^FO22,25^A0N,13,13^FR^FB78,1,0,C,0^FDDCTO.^FS
+^FO22,41^A0N,27,23^FR^FB78,1,0,C,0^FD-20%^FS
 
-; 2. Descripción del producto en dos líneas
-^FO15,35^ADN,18,10^FDELEMENTAL CREM MANOS TE^FS
-^FO15,55^ADN,18,10^FDVERDE^FS
-^FO15,76^ADN,18,10^FDREF. 1,95 + iva REF. 0,31^FS
+^FO108,10^GB270,2,2^FS
+^FO326,10^GB52,4,4^FS
+^FO108,18^A0N,20,19^FB270,2,2,L,0^FDELEMENTAL CREM MANOS TE VERDE^FS
+^FO108,66^GB4,15,4^FS
+^FO117,66^A0N,15,15^FB261,1,0,L,0^FDREF. 1,95 + IVA REF. 0,31^FS
 
-; 3. Precio anterior tachado con la barra horizontal
-^FO15,105^ADN,18,10^FDTOTAL REF. 2,83^FS
-^FO15,113^GB200,3,3^FS
+^FO22,91^GB356,1,1^FS
 
-; 4. Precio promocional destacado al lado de REF.
-^FO15,152^ADN,24,14^FDREF.^FS
-^FO90,135^ADN,54,30^FD2,26^FS
+^FO22,99^A0N,13,13^FDTOTAL ANTES^FS
+^FO22,117^A0N,25,22^FDREF. 2,83^FS
+^FO22,116^GD102,26,3,B,L^FS
+^FO22,153^GB104,26,26,,1^FS
+^FO20,162^FR^GC8,4,B^FS
+^FO120,162^FR^GC8,4,B^FS
+^FO22,159^A0N,15,15^FR^FB104,1,0,C,0^FDOFERTA^FS
 
-; 5. Códigos inferiores
-^FO15,205^ADN,18,10^FD7591440409131^FS
-^FO280,205^ADN,18,10^FD2107262^FS
+^FO135,100^GB1,80,1^FS
+^FO142,102^A0N,13,13^FDPAGO^FS
+^FO142,116^A0N,13,13^FDFINAL^FS
+^FO142,138^A0N,24,21^FDREF.^FS
+^FO192,98^A0N,86,64^FB102,1,0,R,0^FD2,^FS
+^FO298,101^A0N,46,38^FB80,1,0,L,0^FD26^FS
+^FO298,149^GB80,3,3^FS
+^FO298,156^GB80,21,2,,1^FS
+^FO298,160^A0N,13,13^FB80,1,0,C,0^FDAHORA^FS
+
+^FO22,191^GB356,1,1^FS
+^FO22,190^GB16,3,3^FS
+^FO362,190^GB16,3,3^FS
+^FO22,198^GB36,16,16,,1^FS
+^FO22,201^A0N,12,12^FR^FB36,1,0,C,0^FDEAN^FS
+^FO63,199^A0N,17,16^FD7591440409131^FS
+^FO256,198^GB36,16,16,,1^FS
+^FO256,201^A0N,12,12^FR^FB36,1,0,C,0^FDART^FS
+^FO296,199^A0N,17,16^FB82,1,0,R,0^FD2107262^FS
 
 ^PQ1
 ^XZ`
 	if err := printZPL("ZDesigner ZT230-200dpi ZPL", zpl); err != nil {
-		return c.JSON(http.StatusBadRequest, err)
+		slog.Error("failed to print ZPL", "error", err)
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 
 	return c.JSON(http.StatusOK, "impresion realizada")
@@ -71,7 +77,8 @@ zpl promo
 func (h *PrinterHandler) GetPrinters(c *echo.Context) error {
 	names, err := printer.ReadNames()
 	if err != nil {
-		return c.JSON(http.StatusBadRequest, err)
+		slog.Error("failed to read printers", "error", err)
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
 	}
 	return c.JSON(http.StatusOK, names)
 }
@@ -90,13 +97,28 @@ func printZPL(printerName string, zpl string) error {
 	if err := p.StartDocument("ZPL Print Job", "RAW"); err != nil {
 		return err
 	}
-	defer p.EndDocument()
 
 	if err := p.StartPage(); err != nil {
+		_ = p.EndDocument()
 		return err
 	}
-	defer p.EndPage()
 
-	_, err = p.Write([]byte(zpl))
-	return err
+	n, err := p.Write([]byte(zpl))
+	if err != nil {
+		_ = p.EndPage()
+		_ = p.EndDocument()
+		return err
+	}
+
+	if err := p.EndPage(); err != nil {
+		_ = p.EndDocument()
+		return err
+	}
+
+	if err := p.EndDocument(); err != nil {
+		return err
+	}
+
+	slog.Info("ZPL sent to printer", "printer", printerName, "bytes", n)
+	return nil
 }
