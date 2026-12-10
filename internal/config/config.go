@@ -37,6 +37,7 @@ type JwtConfig struct {
 
 type Config struct {
 	AppName         string
+	AppCORS         string
 	Port            string
 	ConsultanAPIURL url.URL
 	WebAPIURL       url.URL
@@ -53,6 +54,7 @@ func Load() (*Config, error) {
 
 	return &Config{
 		AppName:         getEnv("APP_NAME", "Impresion Etiquetas"),
+		AppCORS:         getEnv("APP_CORS", "http://localhost:5173"),
 		Port:            getEnv("PORT", "8000"),
 		ConsultanAPIURL: getEnv("CONSULTAN_API_URL", url.URL{Scheme: "https", Host: "consultan.somee.com"}),
 		WebAPIURL:       getEnv("WEB_API_URL", url.URL{Scheme: "https", Host: "web.somee.com"}),

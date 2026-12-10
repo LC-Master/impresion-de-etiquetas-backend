@@ -48,7 +48,7 @@ func main() {
 
 	productService := services.NewProductService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
 
-	srv := apphttp.NewServer(cfg.Port, productService)
+	srv := apphttp.NewServer(cfg.Port, cfg.AppCORS, productService)
 	if err := srv.Start(ctx); err != nil {
 		slog.Error("server stopped with error", "error", err)
 		os.Exit(1)

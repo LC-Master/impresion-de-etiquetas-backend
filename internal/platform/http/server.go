@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/handlers"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/routes"
 	"github.com/lc-Master/impresion-etiquetas/internal/services"
@@ -14,11 +15,14 @@ import (
 
 type Server struct {
 	echo *echo.Echo
+	cors string
 	port string
 }
 
-func NewServer(port string, productService services.ProductService) *Server {
+func NewServer(port string, cors string, productService services.ProductService) *Server {
 	e := echo.New()
+	e.Use(middleware.CORS(cors))
+
 	api := e.Group("/api")
 
 	printerHandler := handlers.NewPrinterHandler()
@@ -29,6 +33,7 @@ func NewServer(port string, productService services.ProductService) *Server {
 
 	return &Server{
 		echo: e,
+		cors: cors,
 		port: port,
 	}
 }
