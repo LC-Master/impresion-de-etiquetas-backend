@@ -70,7 +70,7 @@ func (s *productService) GetProductFromERP(productCode string) (domain.ProductCo
 
 func (s *productService) GetProductImageFromERP(productCode string) ([]byte, error) {
 	u := s.consultantURL
-	u.Path = fmt.Sprintf("/api/imagen/%s.webp", productCode)
+	u.Path = fmt.Sprintf("/api/images/%s.webp", productCode)
 
 	img, err := erp.GetBytes(s.client, u.String())
 	if err != nil {
