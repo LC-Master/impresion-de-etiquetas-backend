@@ -1,3 +1,5 @@
 /tmp
 .env
 logs
+app.log
+print-agent.exe

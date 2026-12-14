@@ -38,6 +38,10 @@ func NewServer(port string, cors string, productService services.ProductService)
 	}
 }
 
+func (s *Server) Echo() *echo.Echo {
+	return s.echo
+}
+
 func (s *Server) Start(ctx context.Context) error {
 	sc := echo.StartConfig{
 		Address:         fmt.Sprintf(":%s", s.port),

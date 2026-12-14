@@ -13,6 +13,9 @@ import (
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/database"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/erp"
 	apphttp "github.com/lc-Master/impresion-etiquetas/internal/platform/http"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/handlers"
+	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/routes"
+	"github.com/lc-Master/impresion-etiquetas/internal/repository"
 	"github.com/lc-Master/impresion-etiquetas/internal/services"
 )
 
@@ -48,7 +51,22 @@ func main() {
 
 	productService := services.NewProductService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
 
+	userRepo := repository.NewUserRepository(db)
+	floorRepo := repository.NewFloorRepository(db)
+	printRepo := repository.NewPrintRepository(db)
+
+	erpLiveService := services.NewERPLiveService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
+	zplBuilder := services.NewZPLBuilder()
+	authService := services.NewAuthService(userRepo, cfg.JwtConfig)
+	floorService := services.NewFloorService(floorRepo, erpLiveService)
+	printService := services.NewPrintService(printRepo, floorRepo, erpLiveService, zplBuilder)
+
+	authHandler := handlers.NewAuthHandler(authService)
+	floorHandler := handlers.NewFloorHandler(floorService)
+	printHandler := handlers.NewPrintHandler(printService)
+
 	srv := apphttp.NewServer(cfg.Port, cfg.AppCORS, productService)
+	routes.RegisterInternalRoutes(srv.Echo(), authService, authHandler, floorHandler, printHandler)
 	if err := srv.Start(ctx); err != nil {
 		slog.Error("server stopped with error", "error", err)
 		os.Exit(1)
