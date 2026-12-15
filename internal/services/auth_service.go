@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lc-Master/impresion-etiquetas/internal/config"
@@ -28,9 +29,10 @@ type AuthService interface {
 }
 
 type authService struct {
-	users  repository.UserRepository
-	secret []byte
-	ttl    time.Duration
+	users       repository.UserRepository
+	secret      []byte
+	ttl         time.Duration
+	bootstrapMu sync.Mutex
 }
 
 type jwtHeader struct {
@@ -83,23 +85,47 @@ func (s *authService) Login(ctx context.Context, username, password string) (*do
 	var user *domain.User
 
 	if totalUsers == 0 {
-		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-		if err != nil {
-			return nil, err
+		s.bootstrapMu.Lock()
+		recheckCount, recheckErr := s.users.CountUsers(dbCtx)
+		if recheckErr != nil {
+			s.bootstrapMu.Unlock()
+			return nil, recheckErr
 		}
-		newUser := &domain.User{
-			ID:           domain.NewUUID(),
-			Username:     cleanUser,
-			FullName:     cleanUser,
-			PasswordHash: string(hashedPassword),
-			Role:         "admin",
-			IsActive:     true,
+		if recheckCount == 0 {
+			hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			if err != nil {
+				s.bootstrapMu.Unlock()
+				return nil, err
+			}
+			newUser := &domain.User{
+				ID:           domain.NewUUID(),
+				Username:     cleanUser,
+				FullName:     cleanUser,
+				PasswordHash: string(hashedPassword),
+				Role:         "admin",
+				IsActive:     true,
+			}
+			if err := s.users.CreateUser(dbCtx, newUser); err != nil {
+				s.bootstrapMu.Unlock()
+				return nil, err
+			}
+			s.bootstrapMu.Unlock()
+			user = newUser
+			isFirstUser = true
+		} else {
+			s.bootstrapMu.Unlock()
+			existing, err := s.users.FindActiveByUsername(dbCtx, cleanUser)
+			if err != nil {
+				if errors.Is(err, domain.ErrNotFound) {
+					return nil, domain.ErrInvalidCredentials
+				}
+				return nil, err
+			}
+			if err := bcrypt.CompareHashAndPassword([]byte(existing.PasswordHash), []byte(password)); err != nil {
+				return nil, domain.ErrInvalidCredentials
+			}
+			user = existing
 		}
-		if err := s.users.CreateUser(dbCtx, newUser); err != nil {
-			return nil, err
-		}
-		user = newUser
-		isFirstUser = true
 	} else {
 		existing, err := s.users.FindActiveByUsername(dbCtx, cleanUser)
 		if err != nil {
