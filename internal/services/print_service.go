@@ -269,13 +269,22 @@ func (s *printService) hydrateBatchWithERP(ctx context.Context, rows []domain.Ba
 			sem <- struct{}{}
 			defer func() { <-sem }()
 
-			live, err := s.erp.GetProductLive(ctx, c)
+			erpCtx, erpCancel := context.WithTimeout(ctx, 15*time.Second)
+			defer erpCancel()
+
+			live, err := s.erp.GetProductLive(erpCtx, c)
 			mu.Lock()
 			results[c] = lookupResult{live: live, err: err}
 			mu.Unlock()
 		}(code)
 	}
 	wg.Wait()
+
+	for _, code := range uniqueCodes {
+		if res := results[code]; res.err != nil {
+			return nil, fmt.Errorf("no se pudo consultar el producto %s en el ERP: %w", code, res.err)
+		}
+	}
 
 	previewItems := make([]domain.PrintPreviewItem, 0, len(rows))
 	for _, row := range rows {
