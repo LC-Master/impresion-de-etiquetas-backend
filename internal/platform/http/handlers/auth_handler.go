@@ -95,11 +95,11 @@ var (
 		).
 			Required(zog.Message("Debes responder las 3 preguntas de seguridad")).
 			Len(3, zog.Message("Debes responder las 3 preguntas de seguridad")),
-		"new_password": zog.String().
+		"NewPassword": zog.String().
 			Required(zog.Message("La nueva contraseña es obligatoria")).
 			Min(4, zog.Message("La nueva contraseña debe tener al menos 4 caracteres")).
 			Max(100, zog.Message("La nueva contraseña no puede superar los 100 caracteres")),
-		"confirm_password": zog.String().
+		"ConfirmPassword": zog.String().
 			Required(zog.Message("Debes confirmar la nueva contraseña")),
 	})
 )

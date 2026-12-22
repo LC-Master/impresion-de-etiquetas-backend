@@ -371,8 +371,8 @@ func mapServiceError(c *echo.Context, err error) error {
 		if strings.Contains(msg, "unique") || strings.Contains(msg, "duplicate") {
 			return c.JSON(http.StatusConflict, map[string]string{"error": "Ya existe un registro con ese nombre en esta ubicación"})
 		}
-		if strings.Contains(msg, "erp") || strings.Contains(msg, "status code not 200") {
-			return c.JSON(http.StatusBadGateway, map[string]string{"error": "No se pudo consultar el producto en el ERP"})
+		if strings.Contains(msg, "erp") || strings.Contains(msg, "status code not 200") || strings.Contains(msg, "consultar los productos") {
+			return c.JSON(http.StatusBadGateway, map[string]string{"error": "No se encontró el producto solicitado"})
 		}
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Ocurrió un error interno en el servidor"})
 	}

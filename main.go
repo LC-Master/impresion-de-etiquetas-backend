@@ -47,6 +47,19 @@ func main() {
 		os.Exit(1)
 	}
 
+	rmhDB, err := database.NewSQLServerRMHConnection(ctx, &cfg.SQLServerRMHConfig)
+	if err != nil {
+		slog.Error("failed to initialize RMH database connection", "error", err)
+		os.Exit(1)
+	}
+	defer func() {
+		if err := rmhDB.Close(); err != nil {
+			slog.Error("failed to close RMH database connection", "error", err)
+		} else {
+			slog.Info("RMH database connection closed")
+		}
+	}()
+
 	client := erp.NewClient()
 
 	productService := services.NewProductService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
@@ -54,19 +67,26 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	floorRepo := repository.NewFloorRepository(db)
 	printRepo := repository.NewPrintRepository(db)
+	rmhRepo := repository.NewRMHRepository(rmhDB)
+	printedRepo := repository.NewPrintedItemRepository(db)
 
-	erpLiveService := services.NewERPLiveService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL)
+	erpLiveService := services.NewERPLiveService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL, rmhRepo)
 	zplBuilder := services.NewZPLBuilder()
 	authService := services.NewAuthService(userRepo, cfg.JwtConfig)
 	floorService := services.NewFloorService(floorRepo, erpLiveService)
-	printService := services.NewPrintService(printRepo, floorRepo, erpLiveService, zplBuilder)
+	auditService := services.NewRMHAuditService(rmhRepo, printedRepo, erpLiveService)
+	printService := services.NewPrintService(printRepo, floorRepo, erpLiveService, zplBuilder, auditService)
+
+	dailyAuditCron := services.NewDailyAuditCron(auditService)
+	dailyAuditCron.Start(ctx)
 
 	authHandler := handlers.NewAuthHandler(authService)
 	floorHandler := handlers.NewFloorHandler(floorService)
 	printHandler := handlers.NewPrintHandler(printService)
+	auditHandler := handlers.NewAuditHandler(auditService)
 
 	srv := apphttp.NewServer(cfg.Port, cfg.AppCORS, productService)
-	routes.RegisterInternalRoutes(srv.Echo(), authService, authHandler, floorHandler, printHandler)
+	routes.RegisterInternalRoutes(srv.Echo(), authService, authHandler, floorHandler, printHandler, auditHandler)
 	if err := srv.Start(ctx); err != nil {
 		slog.Error("server stopped with error", "error", err)
 		os.Exit(1)

@@ -187,36 +187,55 @@ type ERPProductLive struct {
 }
 
 type PrintPreviewItem struct {
-	ItemID                UUID               `json:"item_id"`
-	ListID                UUID               `json:"list_id"`
-	LevelID               UUID               `json:"level_id"`
-	LevelName             string             `json:"level_name"`
-	LevelSortOrder        int                `json:"level_sort_order"`
-	ItemSortOrder         int                `json:"sort_order"`
-	Barcode               *string            `json:"barcode"`
-	SapCode               *string            `json:"sap_code"`
-	Description           string             `json:"description"`
-	Quantity              int                `json:"quantity"`
-	CurrentStock          float64            `json:"current_stock"`
-	CurrentPrice          float64            `json:"current_price"`
-	CurrentReferencePrice float64            `json:"current_reference_price"`
-	RequiresCertification bool               `json:"requires_certification"`
-	Product               *ProductConsultant `json:"product,omitempty"`
+	ItemID                UUID                `json:"item_id"`
+	ListID                UUID                `json:"list_id"`
+	LevelID               UUID                `json:"level_id"`
+	LevelName             string              `json:"level_name"`
+	LevelSortOrder        int                 `json:"level_sort_order"`
+	ItemSortOrder         int                 `json:"sort_order"`
+	Barcode               *string             `json:"barcode"`
+	SapCode               *string             `json:"sap_code"`
+	Description           string              `json:"description"`
+	Quantity              int                 `json:"quantity"`
+	CurrentStock          float64             `json:"current_stock"`
+	HasInventory          bool                `json:"has_inventory"`
+	Inactive              bool                `json:"inactive"`
+	IsPriceOutdated       bool                `json:"is_price_outdated"`
+	PrintedPriceBs        *float64            `json:"printed_price_bs,omitempty"`
+	PrintedRefUSD         *float64            `json:"printed_ref_usd,omitempty"`
+	LastPrintedAt         *time.Time          `json:"last_printed_at,omitempty"`
+	CurrentPrice          float64             `json:"current_price"`
+	CurrentReferencePrice float64             `json:"current_reference_price"`
+	RequiresCertification bool                `json:"requires_certification"`
+	Validation            *RMHPriceEvaluation `json:"validation,omitempty"`
+	Product               *ProductConsultant  `json:"product,omitempty"`
+}
+
+type PrintSkippedItem struct {
+	ItemID      UUID    `json:"item_id"`
+	LevelName   string  `json:"level_name"`
+	Barcode     *string `json:"barcode"`
+	SapCode     *string `json:"sap_code"`
+	Description string  `json:"description"`
+	Quantity    int     `json:"quantity"`
+	Reason      string  `json:"reason"`
 }
 
 type PrintPreviewResponse struct {
 	Scope                  string             `json:"scope"`
 	TargetID               UUID               `json:"target_id"`
 	Items                  []PrintPreviewItem `json:"items"`
+	SkippedItems           []PrintSkippedItem `json:"skipped_items,omitempty"`
 	TotalLabels            int                `json:"total_labels"`
 	RequiresCertification  bool               `json:"requires_certification"`
 	PendingCertificationID []UUID             `json:"pending_certification_ids"`
 }
 
 type PrintExecuteResponse struct {
-	ZPL            string `json:"zpl"`
-	TotalLabels    int    `json:"total_labels"`
-	CertifiedCount int    `json:"certified_count"`
+	ZPL            string             `json:"zpl"`
+	TotalLabels    int                `json:"total_labels"`
+	CertifiedCount int                `json:"certified_count"`
+	SkippedItems   []PrintSkippedItem `json:"skipped_items,omitempty"`
 }
 
 type PrintConflictError struct {
@@ -229,9 +248,10 @@ func (e *PrintConflictError) Error() string {
 }
 
 type OnDemandConflictError struct {
-	Message       string            `json:"error"`
-	RecordedStock float64           `json:"recorded_stock"`
-	Product       ProductConsultant `json:"product"`
+	Message       string              `json:"error"`
+	RecordedStock float64             `json:"recorded_stock"`
+	Product       ProductConsultant   `json:"product"`
+	Validation    *RMHPriceEvaluation `json:"validation,omitempty"`
 }
 
 func (e *OnDemandConflictError) Error() string {
@@ -239,8 +259,9 @@ func (e *OnDemandConflictError) Error() string {
 }
 
 type OnDemandPrintResponse struct {
-	ZPL           string            `json:"zpl"`
-	Product       ProductConsultant `json:"product"`
-	RecordedStock float64           `json:"recorded_stock"`
-	Certified     bool              `json:"certified"`
+	ZPL           string              `json:"zpl"`
+	Product       ProductConsultant   `json:"product"`
+	RecordedStock float64             `json:"recorded_stock"`
+	Certified     bool                `json:"certified"`
+	Validation    *RMHPriceEvaluation `json:"validation,omitempty"`
 }

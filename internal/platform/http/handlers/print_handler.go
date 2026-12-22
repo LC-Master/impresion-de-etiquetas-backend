@@ -39,6 +39,11 @@ type onDemandRequest struct {
 	Certified    bool   `json:"certified"`
 }
 
+type printOutdatedRequest struct {
+	PrinterModel string `json:"printer_model"`
+	LabelSize    string `json:"label_size"`
+}
+
 type dispatchTCPRequest struct {
 	Host string `json:"host"`
 	Port int    `json:"port"`
@@ -105,6 +110,25 @@ func (h *PrintHandler) PrintOnDemand(c *echo.Context) error {
 		if errors.As(err, &conflictErr) {
 			return c.JSON(http.StatusConflict, conflictErr)
 		}
+		return mapServiceError(c, err)
+	}
+	return c.JSON(http.StatusOK, res)
+}
+
+func (h *PrintHandler) PrintOutdated(c *echo.Context) error {
+	var req printOutdatedRequest
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "solicitud inválida"})
+	}
+
+	userID, _ := appmw.GetUserID(c)
+	res, err := h.printService.PrintAllOutdated(
+		c.Request().Context(),
+		userID,
+		req.PrinterModel,
+		req.LabelSize,
+	)
+	if err != nil {
 		return mapServiceError(c, err)
 	}
 	return c.JSON(http.StatusOK, res)

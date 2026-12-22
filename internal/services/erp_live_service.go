@@ -2,13 +2,17 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/lc-Master/impresion-etiquetas/internal/domain"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/erp"
+	"github.com/lc-Master/impresion-etiquetas/internal/repository"
 )
 
 type ERPLiveService interface {
@@ -19,13 +23,19 @@ type erpLiveService struct {
 	client        *erp.Client
 	consultantURL url.URL
 	vtexAPIURL    url.URL
+	rmhRepo       repository.RMHRepository
 }
 
-func NewERPLiveService(client *erp.Client, consultantURL, vtexAPIURL url.URL) ERPLiveService {
+func NewERPLiveService(
+	client *erp.Client,
+	consultantURL, vtexAPIURL url.URL,
+	rmhRepo repository.RMHRepository,
+) ERPLiveService {
 	return &erpLiveService{
 		client:        client,
 		consultantURL: consultantURL,
 		vtexAPIURL:    vtexAPIURL,
+		rmhRepo:       rmhRepo,
 	}
 }
 
@@ -37,10 +47,32 @@ func (s *erpLiveService) GetProductLive(ctx context.Context, productCode string)
 		return empty, fmt.Errorf("%w: el código del producto es requerido", domain.ErrInvalidInput)
 	}
 
-	if demo, ok := lookupDemoERPProduct(code); ok {
-		return domain.ERPProductLive{
-			ProductConsultant: demo,
-		}, nil
+	fallbackCode := code
+	var rmhLookupErr error
+
+	if s.rmhRepo != nil {
+		rmhCtx, rmhCancel := context.WithTimeout(ctx, 10*time.Second)
+		usdRate, rateErr := s.rmhRepo.GetUSDRate(rmhCtx)
+		item, itemErr := s.rmhRepo.GetItemByCode(rmhCtx, code)
+		rmhCancel()
+
+		if itemErr == nil && item != nil {
+			if strings.TrimSpace(item.AliasCode) != "" {
+				fallbackCode = strings.TrimSpace(item.AliasCode)
+			}
+			if rateErr == nil && usdRate > 0 {
+				return domain.ERPProductLive{
+					ProductConsultant: BuildProductConsultantFromRMH(*item, usdRate),
+				}, nil
+			}
+			rmhLookupErr = rateErr
+		} else {
+			rmhLookupErr = itemErr
+		}
+
+		if rmhLookupErr != nil && !errors.Is(rmhLookupErr, domain.ErrNotFound) {
+			slog.Warn("RMH lookup failed, falling back to consultant API", "code", code, "error", rmhLookupErr)
+		}
 	}
 
 	reqCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -49,11 +81,14 @@ func (s *erpLiveService) GetProductLive(ctx context.Context, productCode string)
 	u := s.consultantURL
 	u.Path = "/api/check-price"
 	q := u.Query()
-	q.Set("code", code)
+	q.Set("code", fallbackCode)
 	u.RawQuery = q.Encode()
 
 	product, err := erp.GetWithContext[domain.ProductConsultant](reqCtx, s.client, u.String())
 	if err != nil {
+		if errors.Is(rmhLookupErr, domain.ErrNotFound) {
+			return empty, domain.ErrNotFound
+		}
 		return empty, err
 	}
 
@@ -62,74 +97,82 @@ func (s *erpLiveService) GetProductLive(ctx context.Context, productCode string)
 	}, nil
 }
 
-func lookupDemoERPProduct(code string) (domain.ProductConsultant, bool) {
-	now := time.Now()
-	dollar := 56.0
-	euro := 61.5
-	switch code {
-	case "1111":
-		name := "DESCUENTO ESPECIAL"
-		pricesTaxAmount := 21.82
-		basePrice := 109.10
-		taxAmount := 17.46
-		priceWithTax := 126.56
-		refPrice := 2.26
-		dolarSavings := 0.57
-		discountPct := 20.0
-		savings := 31.64
-		return domain.ProductConsultant{
-			IsBlocked:   false,
-			BarCode:     7591440409131,
-			ArticleCode: 2107262,
-			Description: "ELEMENTAL CREM MANOS TE VERDE",
-			Prices: domain.Prices{
-				Base:           136.38,
-				Tax:            16,
-				TaxAmount:      &pricesTaxAmount,
-				PriceWithTax:   158.20,
-				ReferencePrice: 2.83,
-			},
-			Promotion: &domain.Promotion{
-				Name:               &name,
-				BasePrice:          &basePrice,
-				TaxAmount:          &taxAmount,
-				PriceWithTax:       &priceWithTax,
-				ReferencePrice:     &refPrice,
+func BuildProductConsultantFromRMH(item domain.RMHItemSnapshot, usdRate float64) domain.ProductConsultant {
+	var barCode int64
+	if v, err := strconv.ParseInt(strings.TrimSpace(item.AliasCode), 10, 64); err == nil && v > 0 {
+		barCode = v
+	}
+	var articleCode int64
+	if v, err := strconv.ParseInt(strings.TrimSpace(item.ItemLookupCode), 10, 64); err == nil && v > 0 {
+		articleCode = v
+	}
+
+	basePrice := round2(item.Price)
+	taxPct := item.TaxPercentage
+	taxAmount := round2(item.Price * taxPct / 100.0)
+	priceWithTax := round2(item.Price * (100.0 + taxPct) / 100.0)
+	var refPrice float64
+	if usdRate > 0 {
+		refPrice = round2(priceWithTax / usdRate)
+	}
+
+	var promo *domain.Promotion
+	if item.QuantityDiscountID > 0 {
+		promoName := strings.TrimSpace(item.QDDescription)
+		var namePtr *string
+		if promoName != "" {
+			n := promoName
+			namePtr = &n
+		}
+
+		if item.QDQuantity1 == 1 && item.QDPercentOffPrice1 > 0 {
+			promoBase := round2(item.Price * (100.0 - item.QDPercentOffPrice1) / 100.0)
+			promoTax := round2(promoBase * taxPct / 100.0)
+			promoWithTax := round2(promoBase * (100.0 + taxPct) / 100.0)
+			var promoRef float64
+			if usdRate > 0 {
+				promoRef = round2(promoWithTax / usdRate)
+			}
+			savings := round2(priceWithTax - promoWithTax)
+			dolarSavings := round2(refPrice - promoRef)
+			discPct := round2(item.QDPercentOffPrice1)
+
+			promo = &domain.Promotion{
+				Name:               namePtr,
+				BasePrice:          &promoBase,
+				TaxAmount:          &promoTax,
+				PriceWithTax:       &promoWithTax,
+				ReferencePrice:     &promoRef,
 				DolarSavings:       &dolarSavings,
-				DiscountPercentage: &discountPct,
+				DiscountPercentage: &discPct,
 				Savings:            &savings,
-			},
-			Rate: domain.Rate{
-				ValidDate: &now,
-				Dollar:    &dollar,
-				Euro:      &euro,
-			},
-		}, true
-	case "2222":
-		name := "LLEVA 2 PAGA 1"
-		pricesTaxAmount := 5.33
-		return domain.ProductConsultant{
-			IsBlocked:   false,
-			BarCode:     7591127104540,
-			ArticleCode: 2082146,
-			Description: "COCA COLA REFRESCO ORIGINAL PE",
-			Prices: domain.Prices{
-				Base:           33.31,
-				Tax:            16,
-				TaxAmount:      &pricesTaxAmount,
-				PriceWithTax:   38.64,
-				ReferencePrice: 0.69,
-			},
-			Promotion: &domain.Promotion{
-				Name: &name,
-			},
-			Rate: domain.Rate{
-				ValidDate: &now,
-				Dollar:    &dollar,
-				Euro:      &euro,
-			},
-		}, true
-	default:
-		return domain.ProductConsultant{}, false
+			}
+		} else if namePtr != nil {
+			promo = &domain.Promotion{
+				Name: namePtr,
+			}
+		}
+	}
+
+	rate := domain.Rate{}
+	if usdRate > 0 {
+		r := usdRate
+		rate.Dollar = &r
+	}
+
+	return domain.ProductConsultant{
+		IsBlocked:   item.Inactive,
+		BarCode:     barCode,
+		ArticleCode: articleCode,
+		Description: strings.TrimSpace(item.Description),
+		Prices: domain.Prices{
+			Base:           basePrice,
+			Tax:            taxPct,
+			TaxAmount:      &taxAmount,
+			PriceWithTax:   priceWithTax,
+			ReferencePrice: refPrice,
+		},
+		Promotion: promo,
+		Rate:      rate,
 	}
 }

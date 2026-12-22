@@ -37,10 +37,16 @@ func TestZPLBuilderThreeLabelVariants(t *testing.T) {
 		BaseRef:     0.59,
 		TaxRef:      0.10,
 		FinalRef:    0.69,
+		IssuedAt:    "17/12/2026",
 		Quantity:    2,
 	})
-	if !strings.Contains(promoName, "^FO24,15^A0N,16,16^FR^FB352,1,0,C,0^FDLLEVA 2 PAGA 1^FS") {
+	if !strings.Contains(promoName, "^FO4,14^A0N,19,18^FR^FB380,1,0,C,0^FDLLEVA 2 PAGA 1^FS") {
 		t.Fatalf("expected promo name header in ZPL:\n%s", promoName)
+	}
+	if !strings.Contains(promoName, "^FO4,207^A0N,21,17^FD7591127104540^FS") ||
+		!strings.Contains(promoName, "^FO144,207^A0N,21,17^FB134,1,0,C,0^FDART. 2082146^FS") ||
+		!strings.Contains(promoName, "^FO284,207^A0N,21,17^FB100,1,0,R,0^FD17/12/2026^FS") {
+		t.Fatalf("expected calibrated 50x30 footer with date in ZPL:\n%s", promoName)
 	}
 	if !strings.Contains(promoName, "^PQ2") {
 		t.Fatalf("expected ^PQ2 in promo name ZPL")
@@ -71,9 +77,15 @@ func TestZPLBuilderThreeLabelVariants(t *testing.T) {
 		BaseRef:     0.59,
 		TaxRef:      0.10,
 		FinalRef:    0.69,
+		IssuedAt:    "17/12/2026",
 		Quantity:    1,
 	})
-	if !strings.Contains(zebraRegular, "^PW360") || !strings.Contains(zebraRegular, "^LL200") {
-		t.Fatalf("expected 45x25 dimensions (^PW360, ^LL200) in ZPL:\n%s", zebraRegular)
+	if !strings.Contains(zebraRegular, "^PW400") || !strings.Contains(zebraRegular, "^LL240") || !strings.Contains(zebraRegular, "^LS26") {
+		t.Fatalf("expected calibrated 45x25 header (^PW400, ^LL240, ^LS26) in ZPL:\n%s", zebraRegular)
+	}
+	if !strings.Contains(zebraRegular, "^FO28,191^A0N,18,15^FD7591127104540^FS") ||
+		!strings.Contains(zebraRegular, "^FO152,191^A0N,18,15^FB126,1,0,C,0^FDART. 2082146^FS") ||
+		!strings.Contains(zebraRegular, "^FO282,191^A0N,18,15^FB90,1,0,R,0^FD17/12/2026^FS") {
+		t.Fatalf("expected calibrated 45x25 footer with date in ZPL:\n%s", zebraRegular)
 	}
 }

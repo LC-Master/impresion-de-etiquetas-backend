@@ -13,6 +13,7 @@ func RegisterInternalRoutes(
 	authHandler *handlers.AuthHandler,
 	floorHandler *handlers.FloorHandler,
 	printHandler *handlers.PrintHandler,
+	auditHandler *handlers.AuditHandler,
 ) {
 	v1 := e.Group("/api/v1")
 	v1.GET("/auth/status", authHandler.Status)
@@ -60,5 +61,14 @@ func RegisterInternalRoutes(
 	internal.POST("/print/preview", printHandler.PreviewBatch)
 	internal.POST("/print/execute", printHandler.ExecuteBatch)
 	internal.POST("/print/ondemand", printHandler.PrintOnDemand)
+	internal.POST("/print/ondemand/validate", auditHandler.ValidateOnDemand)
+	internal.POST("/print/outdated", printHandler.PrintOutdated)
 	internal.POST("/print/dispatch-tcp", printHandler.DispatchTCP)
+
+	internal.POST("/floor/items-status", auditHandler.EvaluateFloorItems)
+	internal.GET("/print-settings", auditHandler.GetPrintSettings)
+	internal.PUT("/print-settings", auditHandler.UpdatePrintSettings)
+	internal.GET("/printed-items", auditHandler.ListPrintedItems)
+	internal.GET("/price-alerts", auditHandler.ListPriceAlerts)
+	internal.POST("/price-alerts/run", auditHandler.RunDailyAudit)
 }
