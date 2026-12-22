@@ -1,17 +1,17 @@
-FROM golang:alpine AS builder
+FROM golang:windowsservercore-ltsc2022 AS builder
 
 ENV CGO_ENABLED=0 \
     GOOS=windows \
     GOARCH=amd64 \
     GOTOOLCHAIN=auto
 
-WORKDIR /src
+WORKDIR C:/src
 
 COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN go build -trimpath -ldflags="-s -w" -o /out/print-agent.exe ./cmd/print-agent
+RUN go build -trimpath -ldflags="-s -w" -o C:/out/print-agent.exe ./cmd/print-agent
 
 FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS production
 
@@ -19,7 +19,7 @@ ENV PRINT_AGENT_ADDR=0.0.0.0:19100
 
 WORKDIR C:/app
 
-COPY --from=builder /out/print-agent.exe C:/app/print-agent.exe
+COPY --from=builder C:/out/print-agent.exe C:/app/print-agent.exe
 
 EXPOSE 19100
 
