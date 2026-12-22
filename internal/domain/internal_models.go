@@ -7,15 +7,35 @@ import (
 	"github.com/uptrace/bun"
 )
 
+const (
+	RoleAdmin    = "admin"
+	RoleOperator = "operator"
+)
+
 var (
 	ErrNotFound                = errors.New("recurso no encontrado")
 	ErrConflict                = errors.New("conflicto de recurso")
+	ErrForbidden               = errors.New("no tienes permisos para realizar esta acción")
 	ErrInvalidCredentials      = errors.New("usuario o contraseña incorrectos")
 	ErrHierarchyMismatch       = errors.New("la ubicación no corresponde a una jerarquía válida")
 	ErrInvalidInput            = errors.New("datos de entrada inválidos")
 	ErrSecurityQuestionsNotSet = errors.New("no se encontraron preguntas de seguridad configuradas para este usuario")
 	ErrSecurityAnswersInvalid  = errors.New("una o más respuestas de seguridad son incorrectas")
 )
+
+type CreateUserInput struct {
+	Username string
+	FullName string
+	Password string
+	Role     string
+}
+
+type UpdateUserInput struct {
+	Username string
+	FullName string
+	Role     string
+	Password string
+}
 
 type User struct {
 	bun.BaseModel `bun:"table:users,alias:u"`

@@ -11,6 +11,7 @@ func RegisterInternalRoutes(
 	e *echo.Echo,
 	authService services.AuthService,
 	authHandler *handlers.AuthHandler,
+	userHandler *handlers.UserHandler,
 	floorHandler *handlers.FloorHandler,
 	printHandler *handlers.PrintHandler,
 	auditHandler *handlers.AuditHandler,
@@ -62,13 +63,20 @@ func RegisterInternalRoutes(
 	internal.POST("/print/execute", printHandler.ExecuteBatch)
 	internal.POST("/print/ondemand", printHandler.PrintOnDemand)
 	internal.POST("/print/ondemand/validate", auditHandler.ValidateOnDemand)
-	internal.POST("/print/outdated", printHandler.PrintOutdated)
 	internal.POST("/print/dispatch-tcp", printHandler.DispatchTCP)
 
 	internal.POST("/floor/items-status", auditHandler.EvaluateFloorItems)
-	internal.GET("/print-settings", auditHandler.GetPrintSettings)
-	internal.PUT("/print-settings", auditHandler.UpdatePrintSettings)
-	internal.GET("/printed-items", auditHandler.ListPrintedItems)
-	internal.GET("/price-alerts", auditHandler.ListPriceAlerts)
-	internal.POST("/price-alerts/run", auditHandler.RunDailyAudit)
+
+	admin := internal.Group("", appmw.RequireAdmin())
+	admin.POST("/print/outdated", printHandler.PrintOutdated)
+	admin.GET("/print-settings", auditHandler.GetPrintSettings)
+	admin.PUT("/print-settings", auditHandler.UpdatePrintSettings)
+	admin.GET("/printed-items", auditHandler.ListPrintedItems)
+	admin.GET("/price-alerts", auditHandler.ListPriceAlerts)
+	admin.POST("/price-alerts/run", auditHandler.RunDailyAudit)
+
+	admin.GET("/users", userHandler.ListUsers)
+	admin.POST("/users", userHandler.CreateUser)
+	admin.PUT("/users/:user_id", userHandler.UpdateUser)
+	admin.PATCH("/users/:user_id/status", userHandler.SetUserStatus)
 }

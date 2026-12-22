@@ -22,6 +22,7 @@ type AuthService interface {
 	HasUsers(ctx context.Context) (bool, error)
 	Login(ctx context.Context, username, password string) (*domain.AuthLoginResult, error)
 	ParseToken(tokenString string) (*domain.AuthClaims, error)
+	VerifyActiveUser(ctx context.Context, userID domain.UUID) (*domain.User, error)
 	GetProfile(ctx context.Context, userID domain.UUID) (*domain.UserProfileResponse, error)
 	SaveSecurityQuestions(ctx context.Context, userID domain.UUID, items []domain.SecurityQuestionInput) error
 	GetRecoveryQuestions(ctx context.Context, username string) ([]domain.PublicSecurityQuestion, error)
@@ -102,7 +103,7 @@ func (s *authService) Login(ctx context.Context, username, password string) (*do
 				Username:     cleanUser,
 				FullName:     cleanUser,
 				PasswordHash: string(hashedPassword),
-				Role:         "admin",
+				Role:         domain.RoleAdmin,
 				IsActive:     true,
 			}
 			if err := s.users.CreateUser(dbCtx, newUser); err != nil {
@@ -206,6 +207,13 @@ func (s *authService) ParseToken(tokenString string) (*domain.AuthClaims, error)
 	}
 
 	return &claims, nil
+}
+
+func (s *authService) VerifyActiveUser(ctx context.Context, userID domain.UUID) (*domain.User, error) {
+	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	return s.users.FindActiveByID(dbCtx, userID)
 }
 
 func (s *authService) GetProfile(ctx context.Context, userID domain.UUID) (*domain.UserProfileResponse, error) {

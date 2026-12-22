@@ -73,6 +73,7 @@ func main() {
 	erpLiveService := services.NewERPLiveService(client, cfg.ConsultanAPIURL, cfg.WebAPIURL, rmhRepo)
 	zplBuilder := services.NewZPLBuilder()
 	authService := services.NewAuthService(userRepo, cfg.JwtConfig)
+	userService := services.NewUserService(userRepo)
 	floorService := services.NewFloorService(floorRepo, erpLiveService)
 	auditService := services.NewRMHAuditService(rmhRepo, printedRepo, erpLiveService)
 	printService := services.NewPrintService(printRepo, floorRepo, erpLiveService, zplBuilder, auditService)
@@ -81,12 +82,13 @@ func main() {
 	dailyAuditCron.Start(ctx)
 
 	authHandler := handlers.NewAuthHandler(authService)
+	userHandler := handlers.NewUserHandler(userService)
 	floorHandler := handlers.NewFloorHandler(floorService)
 	printHandler := handlers.NewPrintHandler(printService)
 	auditHandler := handlers.NewAuditHandler(auditService)
 
 	srv := apphttp.NewServer(cfg.Port, cfg.AppCORS, productService)
-	routes.RegisterInternalRoutes(srv.Echo(), authService, authHandler, floorHandler, printHandler, auditHandler)
+	routes.RegisterInternalRoutes(srv.Echo(), authService, authHandler, userHandler, floorHandler, printHandler, auditHandler)
 	if err := srv.Start(ctx); err != nil {
 		slog.Error("server stopped with error", "error", err)
 		os.Exit(1)
