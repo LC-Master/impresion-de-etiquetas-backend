@@ -9,6 +9,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/handlers"
+	appmiddleware "github.com/lc-Master/impresion-etiquetas/internal/platform/http/middleware"
 	"github.com/lc-Master/impresion-etiquetas/internal/platform/http/routes"
 	"github.com/lc-Master/impresion-etiquetas/internal/services"
 )
@@ -21,6 +22,8 @@ type Server struct {
 
 func NewServer(port string, cors string, productService services.ProductService) *Server {
 	e := echo.New()
+	e.Logger = slog.Default()
+	e.Use(appmiddleware.RequestLogger())
 	e.Use(middleware.CORS(cors))
 
 	api := e.Group("/api")
