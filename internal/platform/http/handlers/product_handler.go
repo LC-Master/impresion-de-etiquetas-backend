@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/labstack/echo/v5"
@@ -25,7 +26,8 @@ func (h *ProductHandler) GetFromERP(c *echo.Context) error {
 
 	product, err := h.productService.GetProductFromERP(code)
 	if err != nil {
-		return c.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+		slog.Warn("failed to fetch product from ERP", "code", code, "error", err)
+		return c.JSON(http.StatusBadGateway, map[string]string{"error": "No se pudo consultar el producto"})
 	}
 
 	return c.JSON(http.StatusOK, product)
@@ -39,7 +41,8 @@ func (h *ProductHandler) GetImageFromERP(c *echo.Context) error {
 
 	img, err := h.productService.GetProductImageFromERP(code)
 	if err != nil {
-		return c.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+		slog.Warn("failed to fetch product image from ERP", "code", code, "error", err)
+		return c.JSON(http.StatusBadGateway, map[string]string{"error": "No se pudo obtener la imagen del producto"})
 	}
 
 	c.Response().Header().Set("Cache-Control", "public, max-age=86400")
@@ -54,7 +57,8 @@ func (h *ProductHandler) GetFromVTEX(c *echo.Context) error {
 
 	product, err := h.productService.GetProductFromVTEX(code)
 	if err != nil {
-		return c.JSON(http.StatusBadGateway, map[string]string{"error": err.Error()})
+		slog.Warn("failed to fetch product from VTEX", "code", code, "error", err)
+		return c.JSON(http.StatusBadGateway, map[string]string{"error": "No se pudo consultar el producto"})
 	}
 
 	return c.JSON(http.StatusOK, product)

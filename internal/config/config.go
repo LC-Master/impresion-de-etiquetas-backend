@@ -1,9 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -64,12 +66,12 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
-	return &Config{
+	cfg := &Config{
 		AppName:         getEnv("APP_NAME", "Impresion Etiquetas"),
 		AppCORS:         getEnv("APP_CORS", "http://localhost:5173"),
 		Port:            getEnv("PORT", "8000"),
-		ConsultanAPIURL: getEnv("CONSULTAN_API_URL", url.URL{Scheme: "https", Host: "consultan.somee.com"}),
-		WebAPIURL:       getEnv("WEB_API_URL", url.URL{Scheme: "https", Host: "web.somee.com"}),
+		ConsultanAPIURL: getEnv("CONSULTAN_API_URL", url.URL{}),
+		WebAPIURL:       getEnv("WEB_API_URL", url.URL{}),
 		LogConfig: LogConfig{
 			FileName:   getEnv("LOG_FILE_NAME", "logs/app.log"),
 			MaxSizeMB:  getEnv("LOG_MAX_SIZE_MB", 10),
@@ -81,8 +83,8 @@ func Load() (*Config, error) {
 			Host:                   getEnv("SQLSERVER_HOST", "localhost"),
 			Port:                   getEnv("SQLSERVER_PORT", 1433),
 			User:                   getEnv("SQLSERVER_USER", "sa"),
-			Password:               getEnv("SQLSERVER_PASSWORD", "TuPasswordGlobal123!"),
-			Database:               getEnv("SQLSERVER_DATABASE", "facturacion"),
+			Password:               getEnv("SQLSERVER_PASSWORD", ""),
+			Database:               getEnv("SQLSERVER_DATABASE", ""),
 			Encrypt:                getEnv("SQLSERVER_ENCRYPT", true),
 			TrustServerCertificate: getEnv("SQLSERVER_TRUST_SERVER_CERTIFICATE", true),
 			ConnectionTimeout:      getEnv("SQLSERVER_CONNECTION_TIMEOUT", 30),
@@ -93,19 +95,41 @@ func Load() (*Config, error) {
 			Host:                   getEnv("SQLSERVER_RMH_HOST", "localhost"),
 			Port:                   getEnv("SQLSERVER_RMH_PORT", 1433),
 			User:                   getEnv("SQLSERVER_RMH_USER", "sa"),
-			Password:               getEnv("SQLSERVER_RMH_PASSWORD", "TuPasswordGlobal123!"),
-			Database:               getEnv("SQLSERVER_RMH_DATABASE", "facturacion"),
+			Password:               getEnv("SQLSERVER_RMH_PASSWORD", ""),
+			Database:               getEnv("SQLSERVER_RMH_DATABASE", ""),
 			Encrypt:                getEnv("SQLSERVER_RMH_ENCRYPT", true),
 			TrustServerCertificate: getEnv("SQLSERVER_RMH_TRUST_SERVER_CERTIFICATE", true),
 			ConnectionTimeout:      getEnv("SQLSERVER_RMH_CONNECTION_TIMEOUT", 30),
 			ReconnectionAttempts:   getEnv("SQLSERVER_RMH_RECONNECTION_ATTEMPTS", 5),
 		},
 		JwtConfig: JwtConfig{
-			Secret:              getEnv("JWT_SECRET", "super-secret-key-change-in-production-123!"),
+			Secret:              getEnv("JWT_SECRET", ""),
 			AccessExpiryMinutes: getEnv("JWT_ACCESS_EXPIRY_MINUTES", 5),
 			RefreshExpiryDays:   getEnv("JWT_REFRESH_EXPIRY_DAYS", 7),
 		},
-	}, nil
+	}
+
+	var missing []string
+	if strings.TrimSpace(cfg.SQLServerConfig.Password) == "" {
+		missing = append(missing, "SQLSERVER_PASSWORD")
+	}
+	if strings.TrimSpace(cfg.SQLServerConfig.Database) == "" {
+		missing = append(missing, "SQLSERVER_DATABASE")
+	}
+	if strings.TrimSpace(cfg.SQLServerRMHConfig.Password) == "" {
+		missing = append(missing, "SQLSERVER_RMH_PASSWORD")
+	}
+	if strings.TrimSpace(cfg.SQLServerRMHConfig.Database) == "" {
+		missing = append(missing, "SQLSERVER_RMH_DATABASE")
+	}
+	if strings.TrimSpace(cfg.JwtConfig.Secret) == "" {
+		missing = append(missing, "JWT_SECRET")
+	}
+	if len(missing) > 0 {
+		return nil, fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))
+	}
+
+	return cfg, nil
 }
 
 func getEnv[T string | int | bool | url.URL](key string, defaultValue T) T {

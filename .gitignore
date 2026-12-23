@@ -1,5 +1,9 @@
 /tmp
 .env
+.env.*
+!.env.example
 logs
 app.log
+*.log
+app.exe
 print-agent.exe
