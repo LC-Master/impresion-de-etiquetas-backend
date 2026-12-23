@@ -21,6 +21,8 @@ WORKDIR C:/app
 
 COPY --from=builder C:/out/print-agent.exe C:/app/print-agent.exe
 
+USER ContainerUser
+
 EXPOSE 19100
 
 ENTRYPOINT ["C:/app/print-agent.exe", "run"]
