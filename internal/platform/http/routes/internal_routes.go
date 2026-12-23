@@ -64,16 +64,16 @@ func RegisterInternalRoutes(
 	internal.POST("/print/ondemand", printHandler.PrintOnDemand)
 	internal.POST("/print/ondemand/validate", auditHandler.ValidateOnDemand)
 	internal.POST("/print/dispatch-tcp", printHandler.DispatchTCP)
+	internal.POST("/print/outdated", printHandler.PrintOutdated)
 
 	internal.POST("/floor/items-status", auditHandler.EvaluateFloorItems)
+	internal.GET("/printed-items", auditHandler.ListPrintedItems)
+	internal.GET("/price-alerts", auditHandler.ListPriceAlerts)
+	internal.POST("/price-alerts/run", auditHandler.RunDailyAudit)
 
 	admin := internal.Group("", appmw.RequireAdmin())
-	admin.POST("/print/outdated", printHandler.PrintOutdated)
 	admin.GET("/print-settings", auditHandler.GetPrintSettings)
 	admin.PUT("/print-settings", auditHandler.UpdatePrintSettings)
-	admin.GET("/printed-items", auditHandler.ListPrintedItems)
-	admin.GET("/price-alerts", auditHandler.ListPriceAlerts)
-	admin.POST("/price-alerts/run", auditHandler.RunDailyAudit)
 
 	admin.GET("/users", userHandler.ListUsers)
 	admin.POST("/users", userHandler.CreateUser)
