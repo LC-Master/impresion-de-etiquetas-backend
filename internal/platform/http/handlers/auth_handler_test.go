@@ -17,9 +17,14 @@ func TestZogAuthSchemasSpanishMessages(t *testing.T) {
 		t.Fatalf("expected Spanish field errors, got msg=%q fields=%v", msg, fields)
 	}
 
-	validName := loginRequest{Username: "carlos", Password: "secret"}
-	if issues := loginSchema.Validate(&validName); len(issues) > 0 {
-		t.Fatalf("plain name username without email should pass, got: %v", issues)
+	plainName := loginRequest{Username: "carlos", Password: "secret"}
+	if issues := loginSchema.Validate(&plainName); len(issues) == 0 {
+		t.Fatalf("plain name username without email should fail")
+	}
+
+	validEmail := loginRequest{Username: "carlos@locatel.com", Password: "secret"}
+	if issues := loginSchema.Validate(&validEmail); len(issues) > 0 {
+		t.Fatalf("valid email username should pass, got: %v", issues)
 	}
 
 	secReq := saveSecurityQuestionsRequest{

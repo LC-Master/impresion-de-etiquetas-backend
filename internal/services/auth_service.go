@@ -69,7 +69,7 @@ func (s *authService) HasUsers(ctx context.Context) (bool, error) {
 }
 
 func (s *authService) Login(ctx context.Context, username, password string) (*domain.AuthLoginResult, error) {
-	cleanUser := strings.TrimSpace(username)
+	cleanUser := strings.ToLower(strings.TrimSpace(username))
 	if cleanUser == "" || password == "" {
 		return nil, domain.ErrInvalidCredentials
 	}

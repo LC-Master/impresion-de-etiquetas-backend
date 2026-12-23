@@ -50,7 +50,7 @@ func (s *stubUserService) SetUserActive(ctx context.Context, actorID, targetID d
 
 func TestUserSchemasValidate(t *testing.T) {
 	validCreate := createUserRequest{
-		Username: "carlos",
+		Username: "carlos@locatel.com",
 		FullName: "Carlos Perez",
 		Password: "secret",
 		Role:     domain.RoleOperator,
@@ -59,8 +59,18 @@ func TestUserSchemasValidate(t *testing.T) {
 		t.Fatalf("expected valid createUserRequest, got %v", issues)
 	}
 
-	invalidRole := createUserRequest{
+	nonEmailCreate := createUserRequest{
 		Username: "carlos",
+		FullName: "Carlos Perez",
+		Password: "secret",
+		Role:     domain.RoleOperator,
+	}
+	if issues := createUserSchema.Validate(&nonEmailCreate); len(issues) == 0 {
+		t.Fatalf("expected validation error for non-email username")
+	}
+
+	invalidRole := createUserRequest{
+		Username: "carlos@locatel.com",
 		FullName: "Carlos Perez",
 		Password: "secret",
 		Role:     "superadmin",
@@ -70,7 +80,7 @@ func TestUserSchemasValidate(t *testing.T) {
 	}
 
 	validUpdate := updateUserRequest{
-		Username: "carlos",
+		Username: "carlos@locatel.com",
 		FullName: "Carlos Perez",
 		Role:     domain.RoleAdmin,
 		Password: "",
@@ -125,7 +135,7 @@ func TestUserHandlerEndpoints(t *testing.T) {
 	e.PATCH("/users/:user_id/status", withActor(h.SetUserStatus))
 
 	body, _ := json.Marshal(map[string]any{
-		"username":  "maria",
+		"username":  "maria@locatel.com",
 		"full_name": "Maria Gomez",
 		"password":  "clave123",
 		"role":      "admin",

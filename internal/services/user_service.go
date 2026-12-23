@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/mail"
 	"strings"
 	"time"
 
@@ -31,6 +32,15 @@ func isValidRole(role string) bool {
 	return role == domain.RoleAdmin || role == domain.RoleOperator
 }
 
+func isValidEmail(value string) bool {
+	addr, err := mail.ParseAddress(value)
+	if err != nil || addr.Address != value {
+		return false
+	}
+	parts := strings.Split(value, "@")
+	return len(parts) == 2 && parts[0] != "" && strings.Contains(parts[1], ".")
+}
+
 func (s *userService) ListUsers(ctx context.Context) ([]domain.User, error) {
 	dbCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -39,10 +49,10 @@ func (s *userService) ListUsers(ctx context.Context) ([]domain.User, error) {
 }
 
 func (s *userService) CreateUser(ctx context.Context, input domain.CreateUserInput) (*domain.User, error) {
-	username := strings.TrimSpace(input.Username)
+	username := strings.ToLower(strings.TrimSpace(input.Username))
 	fullName := strings.TrimSpace(input.FullName)
 	role := strings.ToLower(strings.TrimSpace(input.Role))
-	if username == "" || fullName == "" || input.Password == "" || !isValidRole(role) {
+	if !isValidEmail(username) || fullName == "" || input.Password == "" || !isValidRole(role) {
 		return nil, fmt.Errorf("%w: revisa los datos del usuario", domain.ErrInvalidInput)
 	}
 
@@ -54,7 +64,7 @@ func (s *userService) CreateUser(ctx context.Context, input domain.CreateUserInp
 		return nil, err
 	}
 	if existing != nil {
-		return nil, fmt.Errorf("%w: el nombre de usuario ya está en uso", domain.ErrConflict)
+		return nil, fmt.Errorf("%w: el correo electrónico ya está en uso", domain.ErrConflict)
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
@@ -80,10 +90,10 @@ func (s *userService) CreateUser(ctx context.Context, input domain.CreateUserInp
 }
 
 func (s *userService) UpdateUser(ctx context.Context, actorID, targetID domain.UUID, input domain.UpdateUserInput) (*domain.User, error) {
-	username := strings.TrimSpace(input.Username)
+	username := strings.ToLower(strings.TrimSpace(input.Username))
 	fullName := strings.TrimSpace(input.FullName)
 	role := strings.ToLower(strings.TrimSpace(input.Role))
-	if targetID.IsZero() || username == "" || fullName == "" || !isValidRole(role) {
+	if targetID.IsZero() || !isValidEmail(username) || fullName == "" || !isValidRole(role) {
 		return nil, fmt.Errorf("%w: revisa los datos del usuario", domain.ErrInvalidInput)
 	}
 
@@ -101,7 +111,7 @@ func (s *userService) UpdateUser(ctx context.Context, actorID, targetID domain.U
 			return nil, findErr
 		}
 		if existing != nil && existing.ID != target.ID {
-			return nil, fmt.Errorf("%w: el nombre de usuario ya está en uso", domain.ErrConflict)
+			return nil, fmt.Errorf("%w: el correo electrónico ya está en uso", domain.ErrConflict)
 		}
 	}
 

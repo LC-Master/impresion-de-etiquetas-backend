@@ -42,9 +42,9 @@ var (
 	createUserSchema = zog.Struct(zog.Shape{
 		"Username": zog.String().
 			Trim().
-			Required(zog.Message("El nombre de usuario es obligatorio")).
-			Min(3, zog.Message("El nombre de usuario debe tener al menos 3 caracteres")).
-			Max(50, zog.Message("El nombre de usuario no puede superar los 50 caracteres")),
+			Required(zog.Message("El correo electrónico es obligatorio")).
+			Email(zog.Message("Ingresa un correo electrónico válido")).
+			Max(100, zog.Message("El correo electrónico no puede superar los 100 caracteres")),
 		"FullName": zog.String().
 			Trim().
 			Required(zog.Message("El nombre completo es obligatorio")).
@@ -63,9 +63,9 @@ var (
 	updateUserSchema = zog.Struct(zog.Shape{
 		"Username": zog.String().
 			Trim().
-			Required(zog.Message("El nombre de usuario es obligatorio")).
-			Min(3, zog.Message("El nombre de usuario debe tener al menos 3 caracteres")).
-			Max(50, zog.Message("El nombre de usuario no puede superar los 50 caracteres")),
+			Required(zog.Message("El correo electrónico es obligatorio")).
+			Email(zog.Message("Ingresa un correo electrónico válido")).
+			Max(100, zog.Message("El correo electrónico no puede superar los 100 caracteres")),
 		"FullName": zog.String().
 			Trim().
 			Required(zog.Message("El nombre completo es obligatorio")).

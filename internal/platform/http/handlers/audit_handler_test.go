@@ -57,7 +57,7 @@ func TestValidateOnDemandSchemaValidate(t *testing.T) {
 }
 
 func TestAuthSchemasValidate(t *testing.T) {
-	lr := loginRequest{Username: "admin", Password: "secret"}
+	lr := loginRequest{Username: "admin@locatel.com", Password: "secret"}
 	if issues := loginSchema.Validate(&lr); len(issues) > 0 {
 		t.Fatalf("expected valid login, got issues: %v", issues)
 	}
@@ -73,13 +73,13 @@ func TestAuthSchemasValidate(t *testing.T) {
 		t.Fatalf("expected valid security questions, got issues: %v", issues)
 	}
 
-	rq := recoveryQuestionsRequest{Username: "admin"}
+	rq := recoveryQuestionsRequest{Username: "admin@locatel.com"}
 	if issues := recoveryQuestionsSchema.Validate(&rq); len(issues) > 0 {
 		t.Fatalf("expected valid recovery questions request, got issues: %v", issues)
 	}
 
 	rr := recoveryResetRequest{
-		Username:        "admin",
+		Username:        "admin@locatel.com",
 		Answers:         []string{"resp1", "resp2", "resp3"},
 		NewPassword:     "nueva123",
 		ConfirmPassword: "nueva123",

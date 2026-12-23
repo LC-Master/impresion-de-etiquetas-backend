@@ -44,9 +44,9 @@ var (
 	loginSchema = zog.Struct(zog.Shape{
 		"username": zog.String().
 			Trim().
-			Required(zog.Message("El nombre de usuario es obligatorio")).
-			Min(3, zog.Message("El nombre de usuario debe tener al menos 3 caracteres")).
-			Max(50, zog.Message("El nombre de usuario no puede superar los 50 caracteres")),
+			Required(zog.Message("El correo electrónico es obligatorio")).
+			Email(zog.Message("Ingresa un correo electrónico válido")).
+			Max(100, zog.Message("El correo electrónico no puede superar los 100 caracteres")),
 		"password": zog.String().
 			Required(zog.Message("La contraseña es obligatoria")).
 			Min(4, zog.Message("La contraseña debe tener al menos 4 caracteres")).
@@ -75,17 +75,17 @@ var (
 	recoveryQuestionsSchema = zog.Struct(zog.Shape{
 		"username": zog.String().
 			Trim().
-			Required(zog.Message("Debes ingresar tu nombre de usuario")).
-			Min(3, zog.Message("El nombre de usuario debe tener al menos 3 caracteres")).
-			Max(50, zog.Message("El nombre de usuario no puede superar los 50 caracteres")),
+			Required(zog.Message("Debes ingresar tu correo electrónico")).
+			Email(zog.Message("Ingresa un correo electrónico válido")).
+			Max(100, zog.Message("El correo electrónico no puede superar los 100 caracteres")),
 	})
 
 	recoveryResetSchema = zog.Struct(zog.Shape{
 		"username": zog.String().
 			Trim().
-			Required(zog.Message("Debes ingresar tu nombre de usuario")).
-			Min(3, zog.Message("El nombre de usuario debe tener al menos 3 caracteres")).
-			Max(50, zog.Message("El nombre de usuario no puede superar los 50 caracteres")),
+			Required(zog.Message("Debes ingresar tu correo electrónico")).
+			Email(zog.Message("Ingresa un correo electrónico válido")).
+			Max(100, zog.Message("El correo electrónico no puede superar los 100 caracteres")),
 		"answers": zog.Slice(
 			zog.String().
 				Trim().
@@ -136,7 +136,7 @@ func (h *AuthHandler) Login(c *echo.Context) error {
 	if err != nil {
 		if errors.Is(err, domain.ErrInvalidCredentials) {
 			return c.JSON(http.StatusUnauthorized, map[string]string{
-				"error": "Usuario o contraseña incorrectos",
+				"error": "Correo electrónico o contraseña incorrectos",
 			})
 		}
 		return c.JSON(http.StatusInternalServerError, map[string]string{

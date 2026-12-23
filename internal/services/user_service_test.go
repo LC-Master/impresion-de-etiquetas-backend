@@ -141,7 +141,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	authSvc := NewAuthService(repo, config.JwtConfig{Secret: "test-secret", AccessExpiryMinutes: 60})
 	userSvc := NewUserService(repo)
 
-	firstLogin, err := authSvc.Login(ctx, "rootadmin", "pass1234")
+	firstLogin, err := authSvc.Login(ctx, "rootadmin@locatel.com", "pass1234")
 	if err != nil {
 		t.Fatalf("first login failed: %v", err)
 	}
@@ -150,8 +150,17 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	}
 	rootID := firstLogin.User.ID
 
+	if _, err := userSvc.CreateUser(ctx, domain.CreateUserInput{
+		Username: "sin-arroba",
+		FullName: "Sin Correo",
+		Password: "secret",
+		Role:     domain.RoleOperator,
+	}); !errors.Is(err, domain.ErrInvalidInput) {
+		t.Fatalf("expected ErrInvalidInput for non-email username, got %v", err)
+	}
+
 	op, err := userSvc.CreateUser(ctx, domain.CreateUserInput{
-		Username: "operador1",
+		Username: "operador1@locatel.com",
 		FullName: "Operador Uno",
 		Password: "secret",
 		Role:     domain.RoleOperator,
@@ -164,7 +173,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	}
 
 	if _, err := userSvc.CreateUser(ctx, domain.CreateUserInput{
-		Username: "OPERADOR1",
+		Username: "OPERADOR1@LOCATEL.COM",
 		FullName: "Duplicado",
 		Password: "secret",
 		Role:     domain.RoleOperator,
@@ -177,7 +186,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	}
 
 	if _, err := userSvc.UpdateUser(ctx, rootID, rootID, domain.UpdateUserInput{
-		Username: "rootadmin",
+		Username: "rootadmin@locatel.com",
 		FullName: "Root Admin",
 		Role:     domain.RoleOperator,
 	}); !errors.Is(err, domain.ErrConflict) {
@@ -185,7 +194,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	}
 
 	secondAdmin, err := userSvc.CreateUser(ctx, domain.CreateUserInput{
-		Username: "admin2",
+		Username: "admin2@locatel.com",
 		FullName: "Segundo Admin",
 		Password: "password2",
 		Role:     domain.RoleAdmin,
@@ -195,7 +204,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 	}
 
 	demoted, err := userSvc.UpdateUser(ctx, rootID, secondAdmin.ID, domain.UpdateUserInput{
-		Username: "admin2",
+		Username: "admin2@locatel.com",
 		FullName: "Segundo Operador",
 		Role:     domain.RoleOperator,
 		Password: "newpassword",
@@ -218,7 +227,7 @@ func TestUserServiceLifecycleAndSafeguards(t *testing.T) {
 		t.Fatalf("expected operator to be inactive")
 	}
 
-	if _, err := authSvc.Login(ctx, "operador1", "secret"); !errors.Is(err, domain.ErrInvalidCredentials) {
+	if _, err := authSvc.Login(ctx, "operador1@locatel.com", "secret"); !errors.Is(err, domain.ErrInvalidCredentials) {
 		t.Fatalf("expected disabled operator login to fail, got %v", err)
 	}
 	if _, err := authSvc.VerifyActiveUser(ctx, op.ID); !errors.Is(err, domain.ErrNotFound) {
